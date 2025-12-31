@@ -1,0 +1,69 @@
+# Kayfabe Agent - Default Configuration (Single-Agent PPO)
+
+environment:
+  initial_stamina: 100
+  initial_health: 100
+
+  # Opponent cooperation variation (per episode)
+  cooperation_range: [0.6, 0.95] # Random per episode
+
+training:
+  algorithm: "PPO" # Single-agent PPO
+
+  # PPO hyperparameters (enhanced for near-fall focus and MAXIMUM exploration)
+  learning_rate_actor: 0.0003
+  learning_rate_critic: 0.001
+  gamma: 0.99 # Discount factor
+  gae_lambda: 0.95 # GAE for advantage
+  clip_ratio: 0.2 # PPO clipping
+  entropy_coefficient: 0.08 # Maximum exploration for move variety (was 0.05)
+  value_loss_coefficient: 0.5
+  max_grad_norm: 0.5
+
+  # Training parameters
+  batch_size: 2048
+  minibatch_size: 256
+  num_epochs: 10
+  n_steps: 2048 # Steps per rollout (for SB3)
+  num_parallel_envs: 8
+  total_timesteps: 2_000_000 # 6M events (increased for better convergence)
+
+  # Curriculum Learning Configuration (near-fall focused)
+  curriculum_learning:
+    enabled: true # Enable/disable curriculum learning
+    initial_cooperation: [0.8, 0.95] # Easy opponents to start (high cooperation)
+    final_cooperation: [0.4, 0.8] # Difficult opponents at end (lower cooperation)
+    curriculum_steps: 500000 # Steps to reach final difficulty
+    performance_threshold: 50.0 # Average reward threshold to advance curriculum
+    near_fall_threshold: 2.0 # Near-falls per episode threshold for advancement
+    evaluation_window: 10000 # Steps between difficulty evaluations
+    min_cooperation_decrease: 0.05 # Minimum decrease per evaluation
+
+evaluation:
+  eval_frequency: 50_000 # Every N training steps
+  num_eval_episodes: 20
+
+  # Metrics to track (prioritize near-fall and move variety)
+  metrics:
+    - average_match_rating
+    - average_crowd_excitement
+    - average_near_falls # Primary metric - near-fall achievement
+    - near_fall_efficiency # Near-falls per event
+    - pin_attempt_success_rate # Successful pin attempts
+    - move_diversity_score # Unique moves per match (higher = better variety)
+    - move_repetition_penalty # Average penalty for repeated moves
+    - category_diversity_ratio # Ratio of move categories used
+    - move_diversity_entropy
+    - episode_reward_mean
+
+logging:
+  use_wandb: false # Set to true and configure if using W&B
+  wandb_project: "kayfabe-agent"
+  wandb_entity: null # Set to your W&B username
+
+  use_tensorboard: true
+  tensorboard_log_dir: "./runs"
+
+  checkpoint_frequency: 100_000
+  checkpoint_dir: "./checkpoints"
+  keep_top_k_checkpoints: 3
